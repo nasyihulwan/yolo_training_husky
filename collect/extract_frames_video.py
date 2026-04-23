@@ -119,8 +119,9 @@ def extract(video_path: str, every: int, blur_thresh: float, out_dir: str, previ
 def _show_preview(frames_with_score: list, out_dir: str):
     """Tampilkan grid preview frame yang lolos filter."""
     try:
+        import matplotlib
+        matplotlib.use("Agg")   # non-interactive, tidak butuh display GUI
         import matplotlib.pyplot as plt
-        import matplotlib.gridspec as gridspec
 
         n = len(frames_with_score)
         cols = 3
