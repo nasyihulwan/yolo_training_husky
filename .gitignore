@@ -3,6 +3,7 @@ data/raw_videos/
 data/frames/
 data/dataset/
 data/labels/
+data/
 
 # ── Model weights ─────────────────────────────────────────────────────────────
 models/

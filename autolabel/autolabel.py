@@ -32,18 +32,40 @@ from tqdm import tqdm
 CLASSES = [
     "dell-e robot",         # 0
     "door",                 # 1
-    "fire extinguisher",    # 2
-    "shelf",                # 3
-    "cabinet",              # 4
-    "robotic arm",          # 5
-    "work desk",            # 6
-    "trash can",            # 7
-    "shoe shelf",           # 8
-    "fire hydrant",         # 9
+    "fire-extinguisher",    # 2
+    "fire-hydrant-box",     # 3
+    "i-seater",             # 4
+    "metal-cabinet",        # 5
+    "o-seater",             # 6
+    "robotic-arm",          # 7
+    "shelf",                # 8
+    "shoe-shelf",           # 9
+    "staircase",            # 10
+    "straight-staircase",   # 11
+    "trash-can",            # 12
+    "work-desk",            # 13
+]
+
+# Prompt untuk Grounding DINO — bahasa natural tanpa tanda - agar lebih akurat
+PROMPTS = [
+    "dell-e robot",
+    "door",
+    "fire extinguisher",
+    "fire hydrant box",
+    "i-seater",
+    "metal cabinet",
+    "o-seater",
+    "robotic arm",
+    "shelf",
+    "shoe shelf",
+    "staircase",
+    "straight staircase",
+    "trash can",
+    "work desk",
 ]
 
 # Prompt untuk Grounding DINO — semua class digabung dengan " . "
-PROMPT = " . ".join(CLASSES)
+PROMPT = " . ".join(PROMPTS)
 
 # ── Default parameter ─────────────────────────────────────────────────────────
 DEFAULT_CONF      = 0.35
@@ -147,15 +169,15 @@ def mask_to_yolo_seg(mask, img_w, img_h):
 
 
 def match_class(phrase: str) -> int:
-    """Match detected phrase ke index class."""
     phrase_lower = phrase.lower()
     best_idx   = -1
     best_score = 0
 
     for idx, cls in enumerate(CLASSES):
-        # Hitung overlap kata
-        cls_words    = set(cls.lower().split())
-        phrase_words = set(phrase_lower.split())
+        # Normalize tanda - ke spasi untuk matching
+        cls_normalized = cls.lower().replace("-", " ")
+        cls_words      = set(cls_normalized.split())
+        phrase_words   = set(phrase_lower.replace("-", " ").split())
         overlap = len(cls_words & phrase_words)
         if overlap > best_score:
             best_score = overlap
@@ -165,7 +187,7 @@ def match_class(phrase: str) -> int:
 
 
 def run_autolabel(frames_dir: str, out_dir: str, conf: float, nms: float,
-                  preview: bool, preview_n: int):
+                  preview: bool, preview_n: int, custom_prompt: str = None):
 
     # ── Validasi ──────────────────────────────────────────────────────────────
     check_weights()
@@ -203,9 +225,12 @@ def run_autolabel(frames_dir: str, out_dir: str, conf: float, nms: float,
     from groundingdino.util.inference import predict, load_image as gdino_load
     import torchvision.transforms as T
 
+    # Pakai custom prompt kalau ada, otherwise pakai PROMPT global
+    active_prompt = custom_prompt if custom_prompt else PROMPT
+
     print()
     print(f"Frames     : {len(frame_files)}")
-    print(f"Prompt     : {PROMPT}")
+    print(f"Prompt     : {active_prompt}")
     print(f"Conf thresh: {conf}")
     print(f"NMS thresh : {nms}")
     print(f"Output     : {out_dir}")
@@ -233,7 +258,7 @@ def run_autolabel(frames_dir: str, out_dir: str, conf: float, nms: float,
             boxes, logits, phrases = predict(
                 model     = gdino_model,
                 image     = image_tensor,
-                caption   = PROMPT,
+                caption   = active_prompt,
                 box_threshold  = conf,
                 text_threshold = conf,
                 device    = device,
@@ -352,6 +377,8 @@ def main():
                         help="Folder berisi frame PNG/JPG")
     parser.add_argument("--out",       type=str, default=None,
                         help="Folder output (default: data/labels/<nama_frames>)")
+    parser.add_argument("--prompt",    type=str, default=None,
+                        help="Custom prompt untuk Grounding DINO (default: semua class)")
     parser.add_argument("--conf",      type=float, default=DEFAULT_CONF,
                         help=f"Confidence threshold (default: {DEFAULT_CONF})")
     parser.add_argument("--nms",       type=float, default=DEFAULT_NMS,
@@ -368,12 +395,13 @@ def main():
         args.out = os.path.join("data", "labels", frames_name)
 
     run_autolabel(
-        frames_dir = args.frames,
-        out_dir    = args.out,
-        conf       = args.conf,
-        nms        = args.nms,
-        preview    = args.preview,
-        preview_n  = args.preview_n,
+        frames_dir    = args.frames,
+        out_dir       = args.out,
+        conf          = args.conf,
+        nms           = args.nms,
+        preview       = args.preview,
+        preview_n     = args.preview_n,
+        custom_prompt = args.prompt,
     )
 
 

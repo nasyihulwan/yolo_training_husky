@@ -36,7 +36,7 @@ def laplacian_variance(gray: np.ndarray) -> float:
     return cv2.Laplacian(gray, cv2.CV_64F).var()
 
 
-def extract(video_path: str, every: int, blur_thresh: float, out_dir: str, preview: bool):
+def extract(video_path: str, every: int, blur_thresh: float, out_dir: str, preview: bool, prefix: str = None):
     if not os.path.isfile(video_path):
         print(f"[ERROR] File tidak ditemukan: {video_path}")
         return
@@ -47,6 +47,10 @@ def extract(video_path: str, every: int, blur_thresh: float, out_dir: str, previ
         out_dir = os.path.join("data", "frames", video_name)
 
     os.makedirs(out_dir, exist_ok=True)
+
+    # Prefix otomatis dari nama folder output kalau tidak diset
+    if prefix is None:
+        prefix = os.path.basename(out_dir.rstrip("/"))
 
     cap = cv2.VideoCapture(video_path)
     total_frames   = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
@@ -61,6 +65,7 @@ def extract(video_path: str, every: int, blur_thresh: float, out_dir: str, previ
     print(f"Durasi      : {duration_sec:.1f} detik ({total_frames} frame)")
     print(f"Sample every: setiap {every} frame")
     print(f"Blur thresh : {blur_thresh}")
+    print(f"Prefix      : {prefix}")
     print(f"Output      : {out_dir}/")
     print()
 
@@ -89,7 +94,7 @@ def extract(video_path: str, every: int, blur_thresh: float, out_dir: str, previ
             continue
 
         # Simpan frame
-        out_filename = os.path.join(out_dir, f"frame_{saved_count:05d}.png")
+        out_filename = os.path.join(out_dir, f"{prefix}_{saved_count:05d}.png")
         cv2.imwrite(out_filename, frame)
 
         if preview and len(preview_frames) < PREVIEW_COUNT:
@@ -159,6 +164,7 @@ def main():
     parser.add_argument("--every",   type=int,   default=DEFAULT_EVERY,      help=f"Ambil 1 frame setiap N frame (default: {DEFAULT_EVERY})")
     parser.add_argument("--blur",    type=float, default=DEFAULT_BLUR,       help=f"Threshold blur Laplacian (default: {DEFAULT_BLUR})")
     parser.add_argument("--out",     type=str,   default=None,               help="Folder output (default: data/frames/<nama_video>/)")
+    parser.add_argument("--prefix",  type=str,   default=None,               help="Prefix nama file (default: nama folder output)")
     parser.add_argument("--preview", action="store_true",                    help="Tampilkan preview frame yang lolos filter")
     args = parser.parse_args()
 
@@ -167,6 +173,7 @@ def main():
         every       = args.every,
         blur_thresh = args.blur,
         out_dir     = args.out,
+        prefix      = args.prefix,
         preview     = args.preview,
     )
 
